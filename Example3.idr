@@ -4,7 +4,7 @@ import IUV
 
 import Control.Monad.Trans
 
-class (Monad m) => MonadCont (m : Type -> Type) where
+interface (Monad m) => MonadCont (m : Type -> Type) where
   callCC : ((a -> m b) -> m a) -> m a
 
 data ContT : Type -> (Type -> Type) -> Type -> Type where
@@ -29,33 +29,50 @@ runContT (MkContT f) k = f k
 MonadTrans (ContT r) where
   lift m = MkContT (\k => m >>= k)
 
+
 wait : Int -> ContT () IO ()
 wait ms =
   MkContT $ \k =>
     setTimeout ms $ k ()
 
 
-launch : ContT () IO () -> IO ()
-launch cont = runContT cont pure
+launch : ContT a IO a -> IO a
+launch cont =
+    runContT cont pure
 
-implicit cont_io : IO a -> ContT () IO a
-cont_io = lift
+-- implicit cont_io : IO a -> ContT r IO a
+-- cont_io = lift
 
 
 main : IO ()
 main = do
   for_ [1..10000] $ \n => launch $ wait 100
+  a <- launch $ do
+      wait 100
+      pure 123
+      pure ()
+  putStrLn (show a)
+  pure ()
   launch $ do
-    putStrLn "A begin"
+    lift $ putStrLn "A begin"
     wait 1000
-    putStrLn "A end"
+    lift $ putStrLn "A end"
+    -- a <-  launch $ do
+    --     wait 100
+    --     pure (the Int 500)
+    --     pure ()
+    -- lift $ putStrLn (show a)
+    pure ()
+  --putStrLn (show a)
   launch $ do
-    putStrLn $ "B begin"
+    lift $ putStrLn $ "B begin"
     for_ [1, 2, 3] $ \n => do
-      putStrLn $ "B wait " ++ show n ++ " begin"
+      lift $ putStrLn $ "B wait " ++ show n ++ " begin"
       wait $ 1000 * n
-      putStrLn $ "B wait " ++ show n ++ " end"
-    putStrLn $ "B end"
+      lift $ putStrLn $ "B wait " ++ show n ++ " end"
+    lift $ putStrLn $ "B end"
+  --pure ()
 
 h : FFI_Export FFI_C "build/example3.h" []
 h = Fun main "idris_main" $ End
+

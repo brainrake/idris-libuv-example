@@ -33,6 +33,16 @@ void c_setTimeout(int ms, void* cb) {
     uv_timer_start(timer, (uv_timer_cb) &c_setTimeout_cb, ms, ms);
 }
 
+int c_open_cb(uv_fs_t* req) {
+    //idris_open_cb(vm, req->data);
+}
+
+int c_open(char* path, void* flags, void* mode, void* cb) {
+    uv_fs_t* req = malloc(sizeof(uv_fs_t));
+    req->data = cb;
+    return uv_fs_open(loop, req, path, flags, mode, cb);
+}
+
 void main() {
     vm = idris_vm();
     loop = malloc(sizeof(uv_loop_t));
